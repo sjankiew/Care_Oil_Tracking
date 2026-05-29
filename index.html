@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- PWA Setup -->
+    <meta name="theme-color" content="#f43f5e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Care Routing App</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Prompt', 'sans-serif'] },
+                    colors: {
+                        care: { 50: '#fff1f2', 100: '#ffe4e6', 500: '#f43f5e', 600: '#e11d48' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { display: none; }
+        body {
+            -ms-overflow-style: none; scrollbar-width: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .transition-all-ease { transition: all 0.3s ease-in-out; }
+        .view-section { display: none; opacity: 0; transition: opacity 0.4s ease; }
+        .view-section.active { display: block; opacity: 1; }
+        
+        /* Custom Select Styling */
+        select {
+            -webkit-appearance: none; -moz-appearance: none; appearance: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen w-screen overflow-hidden flex justify-center transition-all-ease">
+
+    <!-- App Container -->
+    <div class="w-full h-full max-w-md bg-slate-50 dark:bg-slate-900 shadow-xl relative flex flex-col transition-all-ease overflow-hidden">
+        
+        <div id="login-view" class="absolute inset-0 z-50 flex flex-col justify-center px-8 bg-white dark:bg-slate-900 transition-all-ease">
+            <div class="text-center mb-10">
+                <div class="w-20 h-20 bg-care-100 text-care-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+                    <i class="ph ph-heartbeat text-4xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Care Routing</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-2">เข้าสู่ระบบเพื่อบันทึกเส้นทาง</p>
+            </div>
+            <div class="space-y-4">
+                <div>
+                    <div class="relative">
+                        <i class="ph ph-user absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="username" class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none" placeholder="รหัสพนักงาน" value="admin">
+                    </div>
+                </div>
+                <div>
+                    <div class="relative">
+                        <i class="ph ph-lock absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                        <input type="password" id="password" class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none" placeholder="รหัสผ่าน" value="1234">
+                    </div>
+                </div>
+                <button onclick="handleLogin()" id="btn-login" class="w-full bg-care-500 hover:bg-care-600 text-white font-medium rounded-xl py-3 mt-6 shadow-md shadow-care-500/30 transition-all active:scale-95 flex justify-center items-center">
+                    <span>เข้าสู่ระบบ</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="main-view" class="hidden flex-col h-full w-full opacity-0 transition-all-ease duration-500">
+            
+            <!-- Global Header -->
+            <header class="pt-12 pb-4 px-6 bg-white dark:bg-slate-800 rounded-b-3xl shadow-sm z-10 flex justify-between items-center transition-all-ease">
+                <div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 font-medium">สวัสดี, <span id="display-name">คุณผู้ใช้งาน</span> 👋</p>
+                    <h2 id="header-title" class="text-lg font-bold text-slate-800 dark:text-white">ภาพรวมรอบบิลนี้</h2>
+                </div>
+                <button onclick="toggleDarkMode()" class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 active:scale-95 transition-all">
+                    <i id="theme-icon" class="ph ph-moon text-xl"></i>
+                </button>
+            </header>
+
+            <!-- Scrollable Content Area -->
+            <main class="flex-1 overflow-y-auto p-6 pb-28">
+                
+                <!-- TAB 1: DASHBOARD -->
+                <div id="tab-dashboard" class="view-section active space-y-6">
+                    <!-- Cycle Info -->
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-2 text-care-500 bg-care-50 dark:bg-slate-800 px-3 py-1.5 rounded-full text-xs font-semibold">
+                            <i class="ph ph-calendar-blank"></i>
+                            <span id="cycle-period">26 เม.ย. - 25 พ.ค. 69</span>
+                        </div>
+                    </div>
+                    <!-- KPI Cards -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                            <div class="w-8 h-8 rounded-full bg-green-100 text-green-600 flex items-center justify-center mb-3">
+                                <i class="ph ph-money text-lg"></i>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">ยอดเงินสะสม</p>
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white">4,250<span class="text-sm font-normal text-slate-400">.00</span></h3>
+                            <p class="text-[10px] text-green-500 mt-2 font-medium flex items-center"><i class="ph ph-trend-up mr-1"></i> +12% เดือนก่อน</p>
+                        </div>
+                        <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                            <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
+                                <i class="ph ph-map-pin-line text-lg"></i>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">ระยะทางรวม</p>
+                            <h3 class="text-xl font-bold text-slate-800 dark:text-white">783<span class="text-sm font-normal text-slate-400"> กม.</span></h3>
+                            <p class="text-[10px] text-slate-400 mt-2 font-medium flex items-center"><i class="ph ph-gas-pump mr-1"></i> เรท: 5.42 ฿/กม.</p>
+                        </div>
+                    </div>
+                    <!-- Chart -->
+                    <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-sm font-semibold text-slate-800 dark:text-white">ระยะทางรายวัน (กม.)</h3>
+                            <i class="ph ph-chart-bar text-slate-400"></i>
+                        </div>
+                        <div class="relative h-48 w-full"><canvas id="dailyChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: ADD RECORD -->
+                <div id="tab-add" class="view-section space-y-5">
+                    <div class="bg-care-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-care-100 dark:border-slate-700">
+                        <div class="flex justify-between items-center mb-3">
+                            <p class="text-sm font-medium text-slate-700 dark:text-slate-200">จุดหมายปลายทางของวันนี้</p>
+                            <span class="text-xs text-slate-500">รวม: <span id="total-dist-display" class="font-bold text-care-500 text-base">0.0</span> กม.</span>
+                        </div>
+                        
+                        <!-- Dynamic Route List (Replaces old static slots) -->
+                        <div id="dynamic-route-container" class="space-y-3 relative">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <!-- Add More Button -->
+                        <button onclick="addCaseSlot()" id="btn-add-slot" class="mt-3 w-full py-2 border-2 border-dashed border-slate-300 dark:border-slate-600 text-slate-500 dark:text-slate-400 rounded-xl text-sm font-medium flex items-center justify-center hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
+                            <i class="ph ph-plus mr-1"></i> เพิ่มเคสเดินทาง (สูงสุด 4)
+                        </button>
+                    </div>
+
+                    <!-- Note & Photo -->
+                    <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 space-y-4">
+                        <div>
+                            <label class="block text-xs font-medium mb-1 text-slate-600 dark:text-slate-400">หมายเหตุรายวัน</label>
+                            <textarea id="input-note" rows="2" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl p-3 focus:ring-2 focus:ring-care-500 dark:text-white outline-none text-sm" placeholder="บันทึกเพิ่มเติม..."></textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-xs font-medium mb-1 text-slate-600 dark:text-slate-400">แนบรูปภาพ (ทางเลือก)</label>
+                            <div class="relative w-full h-12 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden flex items-center justify-center">
+                                <input type="file" id="input-photo" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="handleImageSelect(event)">
+                                <div class="flex items-center text-slate-400 text-sm pointer-events-none" id="photo-label">
+                                    <i class="ph ph-camera mr-2 text-lg"></i> ถ่ายภาพ หรือ เลือกรูป
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="submitDailyRoute()" id="btn-submit-route" class="w-full bg-care-500 hover:bg-care-600 text-white font-bold rounded-2xl py-4 shadow-lg flex items-center justify-center space-x-2 active:scale-95 transition-all mt-4">
+                        <i class="ph ph-check-circle text-xl"></i>
+                        <span>บันทึกข้อมูลวันนี้</span>
+                    </button>
+                </div>
+
+                <!-- TAB 3: HISTORY -->
+                <div id="tab-history" class="view-section space-y-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-bold text-lg dark:text-white">ประวัติการเดินทาง</h3>
+                        <button onclick="showToast('ฟังก์ชันสร้าง PDF อยู่ระหว่างการพัฒนา')" class="text-care-500 text-sm font-medium flex items-center bg-care-50 dark:bg-slate-800 px-3 py-1.5 rounded-full">
+                            <i class="ph ph-file-pdf mr-1 text-lg"></i> Export PDF
+                        </button>
+                    </div>
+                    <!-- History List -->
+                    <div id="history-list" class="space-y-3">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
+                <!-- TAB 4: SETTINGS -->
+                <div id="tab-settings" class="view-section space-y-6">
+                    
+                    <!-- Profile Info -->
+                    <div class="bg-white dark:bg-slate-800 p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 text-center">
+                        <div class="w-16 h-16 bg-slate-100 dark:bg-slate-700 rounded-full flex items-center justify-center mx-auto mb-3">
+                            <i class="ph-fill ph-user text-3xl text-slate-400"></i>
+                        </div>
+                        <h3 class="font-bold text-slate-800 dark:text-white text-lg" id="profile-name">คุณผู้ใช้งาน</h3>
+                        <span class="inline-block mt-1 px-2 py-1 bg-blue-100 text-blue-700 rounded text-[10px] font-bold tracking-wide uppercase" id="profile-role">USER</span>
+                    </div>
+
+                    <!-- Car Config (Read-only for normal users) -->
+                    <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 space-y-3">
+                        <h4 class="text-sm font-semibold text-slate-800 dark:text-white mb-2 flex items-center"><i class="ph-fill ph-car-profile mr-2 text-care-500"></i> ข้อมูลรถยนต์</h4>
+                        <div class="flex justify-between items-center text-sm border-b border-slate-100 dark:border-slate-700 pb-2">
+                            <span class="text-slate-500">รุ่นรถ</span>
+                            <span class="font-medium dark:text-white" id="setting-car">Mazda 2</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm border-b border-slate-100 dark:border-slate-700 pb-2">
+                            <span class="text-slate-500">อัตราสิ้นเปลือง</span>
+                            <span class="font-medium dark:text-white"><span id="setting-consumption">13</span> กม./ลิตร</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm">
+                            <span class="text-slate-500">เรทค่าเสื่อม</span>
+                            <span class="font-medium dark:text-white"><span id="setting-depreciation">2.00</span> บาท/กม.</span>
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-2">* ข้อมูลส่วนนี้แก้ไขโดย Admin เท่านั้น</p>
+                    </div>
+
+                    <!-- Monthly Gas Price -->
+                    <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
+                        <h4 class="text-sm font-semibold text-slate-800 dark:text-white mb-2 flex items-center"><i class="ph-fill ph-gas-pump mr-2 text-orange-500"></i> ราคาน้ำมันรอบบิลนี้</h4>
+                        <p class="text-[10px] text-slate-400 mb-3">กรุณาอัปเดตราคา ณ วันที่ 26 ของเดือน เพื่อใช้คำนวณตลอดรอบบิล</p>
+                        
+                        <div class="flex space-x-2">
+                            <div class="relative flex-1">
+                                <input type="number" id="input-gas-price" step="0.01" class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl py-3 px-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none font-medium" placeholder="44.53">
+                                <span class="absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400 text-sm">บาท/ลิตร</span>
+                            </div>
+                            <button onclick="saveGasPrice()" class="bg-slate-900 dark:bg-care-500 text-white px-4 rounded-xl font-medium active:scale-95 transition-all">บันทึก</button>
+                        </div>
+                    </div>
+
+                    <!-- ADMIN SECTION (Visible only if role is admin) -->
+                    <div id="admin-section" class="hidden bg-care-50 dark:bg-slate-800 border border-care-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-4 mt-6">
+                        <h3 class="font-bold text-sm text-care-600 dark:text-care-400 flex items-center"><i class="ph-fill ph-users-three mr-2 text-lg"></i> จัดการผู้ใช้งาน (Admin)</h3>
+                        <div class="space-y-3">
+                            <input type="text" placeholder="ชื่อ-นามสกุล" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" placeholder="Username" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="text" placeholder="Password" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            </div>
+                            <input type="text" placeholder="รุ่นรถ (เช่น Mazda 2)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" placeholder="กม./ลิตร (เช่น 13)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="number" placeholder="ค่าเสื่อม บ./กม." class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            </div>
+                            <button class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md" onclick="showToast('เพิ่มผู้ใช้งานสำเร็จ (Mock)')">เพิ่มผู้ใช้ใหม่</button>
+                        </div>
+                    </div>
+
+                    <!-- Logout -->
+                    <button onclick="logout()" class="w-full py-3 bg-red-50 text-red-600 dark:bg-red-500/10 dark:text-red-400 font-medium rounded-xl flex items-center justify-center space-x-2 active:scale-95 transition-all mt-6">
+                        <i class="ph ph-sign-out text-lg"></i>
+                        <span>ออกจากระบบ</span>
+                    </button>
+                    <div class="h-8"></div>
+                </div>
+
+            </main>
+
+            <nav class="absolute bottom-0 w-full bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border-t border-slate-100 dark:border-slate-700 flex justify-between px-6 py-2 pb-6 z-20 transition-all-ease">
+                <button onclick="switchTab('dashboard', 'ภาพรวมรอบบิลนี้')" class="nav-btn flex flex-col items-center p-2 text-care-500 transition-colors" data-target="dashboard">
+                    <i class="ph-fill ph-squares-four text-2xl"></i>
+                    <span class="text-[10px] font-medium mt-1">หน้าแรก</span>
+                </button>
+                <button onclick="switchTab('add', 'บันทึกเส้นทางวันนี้')" class="nav-btn flex flex-col items-center p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors" data-target="add">
+                    <i class="ph ph-map-trifold text-2xl"></i>
+                    <span class="text-[10px] font-medium mt-1">บันทึก</span>
+                </button>
+                <button onclick="switchTab('history', 'ประวัติย้อนหลัง')" class="nav-btn flex flex-col items-center p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors" data-target="history">
+                    <i class="ph ph-clock-counter-clockwise text-2xl"></i>
+                    <span class="text-[10px] font-medium mt-1">ประวัติ</span>
+                </button>
+                <button onclick="switchTab('settings', 'ตั้งค่าระบบ')" class="nav-btn flex flex-col items-center p-2 text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors" data-target="settings">
+                    <i class="ph ph-user-circle text-2xl"></i>
+                    <span class="text-[10px] font-medium mt-1">ตั้งค่า</span>
+                </button>
+            </nav>
+            
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg text-sm font-medium opacity-0 pointer-events-none transition-opacity duration-300 z-[100] flex items-center min-w-[200px] justify-center">
+        <i id="toast-icon" class="ph-fill ph-info mr-2 text-lg text-care-500"></i>
+        <span id="toast-msg">Notification</span>
+    </div>
+
+    <!-- Hidden Canvas for Image Compression -->
+    <canvas id="compressCanvas" style="display:none;"></canvas>
+
+    <script>
+        // --- Configuration ---
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzYsvWdH1hHeTubx9i5pI_5xbCmOBMDlggRvfv_Ld1PTyeXQJxKQxje-51RsV6m9fky1w/exec";
+        const USE_MOCK = true; 
+
+        // Global State
+        let currentUser = null;
+        let myChart = null;
+        let caseList = [];
+        let caseSlotCount = 0;
+        const MAX_CASES = 4;
+        let compressedImageBase64 = null;
+        let editingDate = null; // เก็บวันที่กำลังแก้ไข
+
+        // --- Date Utilities ---
+        function getTodayStr() {
+            const now = new Date();
+            return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        function getCurrentCycleStart() {
+            const now = new Date();
+            let year = now.getFullYear();
+            let month = now.getMonth();
+            if (now.getDate() <= 25) month -= 1;
+            return new Date(year, month, 26);
+        }
+
+        function isLocked(dateStr) {
+            return new Date(dateStr) < getCurrentCycleStart();
+        }
+
+        function formatDateDisplay(dateStr) {
+            const d = new Date(dateStr);
+            const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+            const year = (d.getFullYear() + 543).toString().slice(-2);
+            return `${d.getDate()} ${months[d.getMonth()]} ${year}`;
+        }
+
+        // Mock Data
+        const mockCases = [
+            { id: 'C01', name: 'คุณยายสมศรี (ลาดพร้าว)', lat: 13.805, lng: 100.605 },
+            { id: 'C02', name: 'ลุงบุญมี (บางกะปิ)', lat: 13.766, lng: 100.643 },
+            { id: 'C03', name: 'คุณวิมล (รามอินทรา)', lat: 13.855, lng: 100.655 },
+            { id: 'C04', name: 'ป้าสายใจ (ดอนเมือง)', lat: 13.916, lng: 100.602 }
+        ];
+
+        // ประวัติที่รวมวันที่ล็อคแล้วและวันที่แก้ไขได้
+        let mockHistory = [
+            { 
+                date: '2026-04-24', // ล็อคแล้ว (รอบบิลก่อน)
+                dist: 54.7, money: 296.77, status: 'Complete', 
+                routeDetails: [
+                    { id: 'C01', name: 'คุณยายสมศรี (ลาดพร้าว)', status: 'Complete', distance: 20 },
+                    { id: 'C02', name: 'ลุงบุญมี (บางกะปิ)', status: 'Complete', distance: 20 },
+                    { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 14.7 }
+                ], note: ''
+            },
+            { 
+                date: '2026-05-27', // รอบบิลปัจจุบัน
+                dist: 45.2, money: 245.22, status: 'Complete', 
+                routeDetails: [
+                    { id: 'C03', name: 'คุณวิมล (รามอินทรา)', status: 'Complete', distance: 25 },
+                    { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 20.2 }
+                ], note: ''
+            },
+            { 
+                date: getTodayStr(), // วันนี้
+                dist: 30.0, money: 162.6, status: 'Pending', 
+                routeDetails: [
+                    { id: 'C04', name: 'ป้าสายใจ (ดอนเมือง)', status: 'Pending', distance: 15 },
+                    { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 15 }
+                ], note: 'เตรียมเดินทางบ่ายนี้'
+            }
+        ];
+
+        const mockUser = {
+            id: 'admin1', name: 'คุณเบญจรักษ์', role: 'admin', 
+            home_lat: 13.75, home_lng: 100.5, car_model: 'Mazda 2', 
+            consumption_rate: 13, depreciation_rate: 2, gas_price: 44.53
+        };
+
+        // --- Utilities ---
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').innerText = message;
+            const icon = document.getElementById('toast-icon');
+            
+            if(isError) {
+                icon.className = 'ph-fill ph-warning-circle mr-2 text-lg text-red-500';
+            } else {
+                icon.className = 'ph-fill ph-check-circle mr-2 text-lg text-green-500';
+            }
+            
+            toast.style.opacity = '1';
+            setTimeout(() => { toast.style.opacity = '0'; }, 3000);
+        }
+
+        function setButtonLoading(btnId, isLoading, originalText) {
+            const btn = document.getElementById(btnId);
+            if(isLoading) {
+                btn.disabled = true;
+                btn.innerHTML = `<i class="ph ph-spinner animate-spin text-xl mr-2"></i> กำลังประมวลผล...`;
+                btn.classList.add('opacity-75');
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = originalText;
+                btn.classList.remove('opacity-75');
+            }
+        }
+
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            html.classList.toggle('dark');
+            if(html.classList.contains('dark')){
+                icon.className = 'ph ph-sun text-xl';
+            } else {
+                icon.className = 'ph ph-moon text-xl';
+            }
+            if(myChart) initChart();
+        }
+
+        async function switchTab(tabId, title) {
+            document.getElementById('header-title').innerText = title;
+            
+            document.querySelectorAll('.view-section').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const icon = btn.querySelector('i');
+                if(btn.dataset.target === tabId) {
+                    btn.classList.remove('text-slate-400', 'dark:text-slate-500');
+                    btn.classList.add('text-care-500');
+                    icon.classList.remove('ph'); icon.classList.add('ph-fill');
+                } else {
+                    btn.classList.add('text-slate-400', 'dark:text-slate-500');
+                    btn.classList.remove('text-care-500');
+                    icon.classList.add('ph'); icon.classList.remove('ph-fill');
+                }
+            });
+
+            if(tabId === 'dashboard' && myChart) initChart();
+            
+            if(tabId === 'add') {
+                if (caseList.length === 0) await fetchCases();
+                
+                // หากเข้าจากเมนูด้านล่าง (ไม่ได้กดจากหน้าประวัติ) ให้โหลดของ "วันนี้"
+                if(!editingDate) {
+                    editingDate = getTodayStr();
+                    document.getElementById('header-title').innerText = 'บันทึกเส้นทางวันนี้';
+                }
+                loadRecordToForm(editingDate);
+            } else {
+                editingDate = null; // รีเซ็ตเมื่อออกจากหน้าบันทึก
+            }
+            
+            if(tabId === 'history') {
+                renderHistory(); // อัปเดตประวัติล่าสุด
+            }
+        }
+
+        // --- Render Data ---
+        function renderHistory() {
+            // เรียงลำดับจากวันที่ล่าสุดอยู่บน
+            const sortedHistory = [...mockHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
+            
+            const html = sortedHistory.map(item => {
+                const isItemLocked = isLocked(item.date);
+                const dateDisplay = formatDateDisplay(item.date);
+                // เรียงชื่อสถานที่
+                const routeNames = item.routeDetails.filter(r => r.id !== 'home').map(r => r.name.split(' ')[0]);
+                const routeStr = ['บ้าน', ...routeNames, 'บ้าน'].join(' > ');
+
+                return `
+                <div onclick="editRecord('${item.date}')" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 cursor-pointer active:scale-95 transition-transform relative">
+                    ${isItemLocked ? '<div class="absolute top-4 right-4 text-slate-300 dark:text-slate-600" title="ล็อคแล้ว (เกินรอบบิล)"><i class="ph-fill ph-lock-key text-lg"></i></div>' : ''}
+                    <div class="flex justify-between items-start mb-2 pr-8">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-full ${isItemLocked ? 'bg-slate-100 text-slate-400 dark:bg-slate-700' : 'bg-care-100 text-care-500'} flex items-center justify-center"><i class="ph ph-calendar-check"></i></div>
+                            <div>
+                                <h4 class="font-bold text-sm ${isItemLocked ? 'text-slate-500 dark:text-slate-400' : 'text-slate-800 dark:text-white'}">${dateDisplay}</h4>
+                                <p class="text-[10px] ${item.status.includes('Complete') ? 'text-green-500' : 'text-orange-500'} font-medium">${item.status}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-end mt-3">
+                        <div class="bg-slate-50 dark:bg-slate-700/50 p-2 rounded-lg text-xs text-slate-600 dark:text-slate-300 flex-1 mr-4 flex items-center overflow-hidden">
+                            <i class="ph ph-path text-care-400 mr-2 text-lg shrink-0"></i> 
+                            <span class="truncate">${routeStr}</span>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <h4 class="font-bold text-care-500">${item.money.toFixed(2)} ฿</h4>
+                            <p class="text-xs text-slate-500">${item.dist.toFixed(1)} กม.</p>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('history-list').innerHTML = html || '<p class="text-center text-slate-400 text-sm py-4">ไม่มีประวัติการเดินทาง</p>';
+        }
+
+        function editRecord(dateStr) {
+            if(isLocked(dateStr)) {
+                return showToast('ไม่สามารถแก้ไขได้ (ข้อมูลถูกล็อคแล้ว เนื่องจากข้ามรอบบิล)', true);
+            }
+            editingDate = dateStr;
+            const title = (dateStr === getTodayStr()) ? 'บันทึกเส้นทางวันนี้' : `แก้ไขข้อมูล: ${formatDateDisplay(dateStr)}`;
+            switchTab('add', title);
+        }
+
+        // --- Core Application ---
+        async function handleLogin() {
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            if(!user || !pass) return showToast('กรุณากรอกข้อมูลให้ครบถ้วน', true);
+
+            setButtonLoading('btn-login', true, '');
+
+            try {
+                if (USE_MOCK) {
+                    await new Promise(r => setTimeout(r, 800));
+                    if(user === 'admin' && pass === '1234') {
+                        setupApp(mockUser);
+                    } else {
+                        throw new Error('รหัสผ่านไม่ถูกต้อง (จำลอง: ใช้ admin / 1234)');
+                    }
+                } else {
+                    const url = `${GAS_API_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if(data.status === 'success') {
+                        setupApp(data.user);
+                    } else {
+                        throw new Error(data.message);
+                    }
+                }
+            } catch (err) {
+                showToast(err.message, true);
+                setButtonLoading('btn-login', false, 'เข้าสู่ระบบ');
+            }
+        }
+
+        function setupApp(userData) {
+            currentUser = userData;
+            
+            document.getElementById('display-name').innerText = currentUser.name;
+            document.getElementById('profile-name').innerText = currentUser.name;
+            document.getElementById('profile-role').innerText = currentUser.role.toUpperCase();
+            document.getElementById('setting-car').innerText = currentUser.car_model;
+            document.getElementById('setting-consumption').innerText = currentUser.consumption_rate;
+            document.getElementById('setting-depreciation').innerText = currentUser.depreciation_rate;
+            document.getElementById('input-gas-price').value = currentUser.gas_price || '';
+
+            // Show/Hide Admin Section
+            const adminSection = document.getElementById('admin-section');
+            if(currentUser.role === 'admin') {
+                adminSection.classList.remove('hidden');
+            } else {
+                adminSection.classList.add('hidden');
+            }
+
+            // Load History Data
+            renderHistory();
+
+            const loginView = document.getElementById('login-view');
+            const mainView = document.getElementById('main-view');
+            
+            loginView.style.opacity = '0';
+            setTimeout(() => {
+                loginView.style.display = 'none';
+                mainView.classList.remove('hidden');
+                mainView.classList.add('flex');
+                setTimeout(() => {
+                    mainView.style.opacity = '1';
+                    initChart();
+                }, 50);
+            }, 300);
+        }
+
+        function logout() {
+            currentUser = null;
+            document.getElementById('main-view').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('main-view').classList.add('hidden');
+                document.getElementById('main-view').classList.remove('flex');
+                
+                const loginView = document.getElementById('login-view');
+                loginView.style.display = 'flex';
+                setButtonLoading('btn-login', false, 'เข้าสู่ระบบ');
+                setTimeout(() => { loginView.style.opacity = '1'; }, 50);
+                
+                // Reset to default tab
+                switchTab('dashboard', 'ภาพรวมรอบบิลนี้');
+            }, 300);
+        }
+
+        function saveGasPrice() {
+            const price = document.getElementById('input-gas-price').value;
+            if(!price) return showToast('กรุณากรอกราคาน้ำมัน', true);
+            currentUser.gas_price = parseFloat(price);
+            showToast('บันทึกราคาน้ำมันเรียบร้อย');
+        }
+
+        // --- Route Add Logic (Dynamic Planner) ---
+        async function fetchCases() {
+            if (USE_MOCK) {
+                caseList = mockCases;
+                return;
+            }
+            try {
+                const url = `${GAS_API_URL}?action=getCases`;
+                const res = await fetch(url);
+                const data = await res.json();
+                if(data.status === 'success') {
+                    caseList = data.cases;
+                }
+            } catch (err) {
+                showToast('ไม่สามารถโหลดสมุดเคสได้', true);
+            }
+        }
+
+        function loadRecordToForm(dateStr) {
+            const container = document.getElementById('dynamic-route-container');
+            container.innerHTML = '';
+            caseSlotCount = 0;
+            
+            const record = mockHistory.find(h => h.date === dateStr);
+            
+            if (record && record.routeDetails) {
+                const cases = record.routeDetails.filter(r => r.id !== 'home');
+                const homeLeg = record.routeDetails.find(r => r.id === 'home');
+                
+                if (cases.length > 0) {
+                    cases.forEach(c => addCaseSlot(c));
+                } else {
+                    addCaseSlot(); // กรณีไม่มีเคส
+                }
+                
+                if (homeLeg) {
+                    const homeDist = document.getElementById('return-home-dist');
+                    if(homeDist) homeDist.value = homeLeg.distance;
+                }
+                document.getElementById('input-note').value = record.note || '';
+            } else {
+                // ถ้าไม่มีข้อมูลของวันนั้น ให้สร้างฟอร์มเปล่า
+                addCaseSlot(); 
+                document.getElementById('input-note').value = '';
+            }
+            
+            calculateTotalDist();
+            document.getElementById('btn-add-slot').style.display = (caseSlotCount >= MAX_CASES) ? 'none' : 'flex';
+        }
+
+        function addCaseSlot(prefill = null) {
+            if(caseSlotCount >= MAX_CASES) {
+                return showToast('เพิ่มได้สูงสุด 4 เคสต่อวันเท่านั้น', true);
+            }
+            caseSlotCount++;
+            
+            const container = document.getElementById('dynamic-route-container');
+            const existingReturn = document.getElementById('return-home-block');
+            if(existingReturn) existingReturn.remove();
+
+            const newSlot = document.createElement('div');
+            newSlot.className = 'case-slot bg-white dark:bg-slate-900 p-3 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 relative z-10';
+            newSlot.dataset.index = caseSlotCount;
+            
+            newSlot.innerHTML = `
+                <div class="flex items-center mb-3">
+                    <div class="w-7 h-7 rounded-full bg-care-100 text-care-500 flex items-center justify-center mr-3 shrink-0 font-bold text-xs">${caseSlotCount}</div>
+                    <div class="flex-1 relative">
+                        <select class="case-select w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-sm text-slate-700 dark:text-slate-200 outline-none focus:border-care-500">
+                            <option value="">-- เลือกเคสจากสมุด --</option>
+                        </select>
+                        <i class="ph ph-caret-down absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-2 pl-10">
+                    <div class="flex-1 min-w-[110px] relative">
+                        <input type="number" step="0.1" class="leg-distance w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 pr-8 text-sm outline-none focus:border-care-500 font-medium" placeholder="ระยะทาง" oninput="calculateTotalDist()">
+                        <span class="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-slate-400">กม.</span>
+                    </div>
+                    <button onclick="openLegMap(${caseSlotCount})" class="bg-blue-50 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400 p-2 rounded-lg flex items-center justify-center active:scale-95 border border-blue-100 dark:border-blue-900" title="เปิดแผนที่สำหรับช่วงนี้">
+                        <i class="ph-fill ph-map-pin text-lg"></i>
+                    </button>
+                    <select class="status-select w-full mt-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 text-xs text-slate-600 dark:text-slate-300 outline-none focus:border-care-500">
+                        <option value="Pending">🕒 รอดำเนินการ (วางแผน)</option>
+                        <option value="Complete">✅ Complete / (L)</option>
+                        <option value="Off Case">❌ Off Case</option>
+                        <option value="Complete Late">⚠️ Complete Late</option>
+                        <option value="Extra">⭐ Extra</option>
+                    </select>
+                </div>
+            `;
+            container.appendChild(newSlot);
+            
+            const returnBlock = document.createElement('div');
+            returnBlock.id = 'return-home-block';
+            returnBlock.className = 'bg-white dark:bg-slate-900 p-3 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800 relative z-10 mt-3';
+            returnBlock.innerHTML = `
+                <div class="flex items-center mb-3">
+                    <div class="w-7 h-7 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center mr-3 shrink-0">
+                        <i class="ph-fill ph-house text-sm"></i>
+                    </div>
+                    <span class="text-sm font-medium text-slate-700 dark:text-slate-200 flex-1">เดินทางกลับบ้าน</span>
+                </div>
+                <div class="flex gap-2 pl-10">
+                    <div class="flex-1 relative">
+                        <input type="number" step="0.1" id="return-home-dist" class="leg-distance w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-2 pr-8 text-sm outline-none focus:border-care-500 font-medium" placeholder="ระยะทางกลับ" oninput="calculateTotalDist()">
+                        <span class="absolute right-2 top-1/2 transform -translate-y-1/2 text-xs text-slate-400">กม.</span>
+                    </div>
+                    <button onclick="openLegMap('home')" class="bg-blue-50 text-blue-500 dark:bg-blue-500/10 dark:text-blue-400 p-2 rounded-lg flex items-center justify-center active:scale-95 border border-blue-100 dark:border-blue-900">
+                        <i class="ph-fill ph-map-pin text-lg"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(returnBlock);
+
+            const newSelect = newSlot.querySelector('.case-select');
+            caseList.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c.id;
+                opt.text = c.name;
+                opt.dataset.lat = c.lat;
+                opt.dataset.lng = c.lng;
+                newSelect.add(opt);
+            });
+
+            // ถ้าระบุข้อมูลเดิมมา ให้เติมค่าลงฟอร์ม
+            if (prefill) {
+                newSelect.value = prefill.id;
+                newSlot.querySelector('.leg-distance').value = prefill.distance;
+                newSlot.querySelector('.status-select').value = prefill.status;
+            }
+
+            if(caseSlotCount === MAX_CASES) {
+                document.getElementById('btn-add-slot').style.display = 'none';
+            }
+        }
+
+        function calculateTotalDist() {
+            let total = 0;
+            document.querySelectorAll('.leg-distance').forEach(input => {
+                const val = parseFloat(input.value);
+                if(!isNaN(val)) total += val;
+            });
+            document.getElementById('total-dist-display').innerText = total.toFixed(1);
+            return total;
+        }
+
+        function openLegMap(targetIndex) {
+            if(!currentUser.home_lat || !currentUser.home_lng) {
+                return showToast('กรุณาตั้งค่าพิกัดบ้านในหน้าตั้งค่าก่อน', true);
+            }
+            const homeCoords = `${currentUser.home_lat},${currentUser.home_lng}`;
+            let origin = homeCoords;
+            let dest = homeCoords;
+            const selects = document.querySelectorAll('.case-select');
+
+            if(targetIndex === 1) {
+                if(!selects[0].value) return showToast('กรุณาเลือกเคสที่ 1 ก่อน', true);
+                const opt = selects[0].options[selects[0].selectedIndex];
+                dest = `${opt.dataset.lat},${opt.dataset.lng}`;
+            } else if(targetIndex === 'home') {
+                if(caseSlotCount === 0 || !selects[caseSlotCount-1].value) return showToast('กรุณาเลือกเคสก่อนกลับบ้าน', true);
+                const opt = selects[caseSlotCount-1].options[selects[caseSlotCount-1].selectedIndex];
+                origin = `${opt.dataset.lat},${opt.dataset.lng}`;
+                dest = homeCoords;
+            } else {
+                if(!selects[targetIndex-2].value || !selects[targetIndex-1].value) return showToast('กรุณาเลือกลำดับเคสให้ครบถ้วนก่อน', true);
+                const optPrev = selects[targetIndex-2].options[selects[targetIndex-2].selectedIndex];
+                const optCurr = selects[targetIndex-1].options[selects[targetIndex-1].selectedIndex];
+                origin = `${optPrev.dataset.lat},${optPrev.dataset.lng}`;
+                dest = `${optCurr.dataset.lat},${optCurr.dataset.lng}`;
+            }
+            const url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const label = document.getElementById('photo-label');
+            label.innerHTML = `<i class="ph ph-spinner animate-spin mr-2 text-lg"></i> กำลังประมวลผลรูป...`;
+
+            const reader = new FileReader();
+            reader.readAsDataURL(file);
+            reader.onload = function(e) {
+                const img = new Image();
+                img.src = e.target.result;
+                img.onload = function() {
+                    const canvas = document.getElementById('compressCanvas');
+                    const ctx = canvas.getContext('2d');
+                    const MAX_WIDTH = 800;
+                    const MAX_HEIGHT = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) { height *= MAX_WIDTH / width; width = MAX_WIDTH; }
+                    } else {
+                        if (height > MAX_HEIGHT) { width *= MAX_HEIGHT / height; height = MAX_HEIGHT; }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                    
+                    label.innerHTML = `<i class="ph-fill ph-check-circle mr-2 text-lg text-green-500"></i> แนบรูปสำเร็จแล้ว`;
+                    label.classList.add('text-green-600');
+                    label.classList.remove('text-slate-400');
+                }
+            }
+        }
+
+        async function submitDailyRoute() {
+            const totalDist = calculateTotalDist();
+            if(!currentUser.gas_price) return showToast('กรุณากรอกราคาน้ำมันในหน้า "ตั้งค่า" ก่อน', true);
+
+            let hasCase = false;
+            let routeDetails = [];
+            
+            document.querySelectorAll('.case-slot').forEach(slot => {
+                const cSelect = slot.querySelector('.case-select');
+                const sSelect = slot.querySelector('.status-select');
+                const distInput = slot.querySelector('.leg-distance');
+                
+                if(cSelect.value) {
+                    hasCase = true;
+                    routeDetails.push({
+                        id: cSelect.value,
+                        name: cSelect.options[cSelect.selectedIndex].text,
+                        status: sSelect.value,
+                        distance: parseFloat(distInput.value) || 0
+                    });
+                }
+            });
+
+            if(!hasCase) return showToast('กรุณาเลือกอย่างน้อย 1 เคส', true);
+            setButtonLoading('btn-submit-route', true, '');
+
+            // เพิ่มเส้นทางกลับบ้านเข้าไปใน Data
+            const returnDistInput = document.getElementById('return-home-dist');
+            const returnDist = returnDistInput ? (parseFloat(returnDistInput.value) || 0) : 0;
+            routeDetails.push({
+                id: 'home',
+                name: 'เดินทางกลับบ้าน',
+                status: '',
+                distance: returnDist
+            });
+
+            const ratePerKm = (currentUser.gas_price / currentUser.consumption_rate) + currentUser.depreciation_rate;
+            const totalAmount = totalDist * ratePerKm;
+            const note = document.getElementById('input-note').value;
+
+            const payload = {
+                action: 'saveRoute',
+                userId: currentUser.id,
+                date: editingDate, // ใช้วันที่ที่กำลังแก้ไข
+                distance: totalDist,
+                amount: totalAmount,
+                routeDetails: JSON.stringify(routeDetails),
+                note: note,
+                image: compressedImageBase64
+            };
+
+            try {
+                if(USE_MOCK) {
+                    await new Promise(r => setTimeout(r, 1000));
+                    
+                    // อัปเดตข้อมูลใน Mock Array
+                    const existingIdx = mockHistory.findIndex(h => h.date === editingDate);
+                    const newRecord = {
+                        date: editingDate,
+                        dist: totalDist,
+                        money: totalAmount,
+                        status: routeDetails[0].status, // ยึดตามเคสแรก
+                        routeDetails: routeDetails,
+                        note: note
+                    };
+                    
+                    if (existingIdx > -1) {
+                        mockHistory[existingIdx] = newRecord; // อัปเดตของเดิม
+                    } else {
+                        mockHistory.push(newRecord); // สร้างใหม่
+                    }
+
+                    showToast(`บันทึกข้อมูลเรียบร้อย! ยอด: ${totalAmount.toFixed(2)} ฿`);
+                    resetForm();
+                } else {
+                    const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                    const data = await res.json();
+                    if(data.status === 'success') {
+                        showToast(`บันทึกสำเร็จ! ยอด: ${totalAmount.toFixed(2)} ฿`);
+                        resetForm();
+                    } else {
+                        throw new Error('เกิดข้อผิดพลาดในการบันทึก');
+                    }
+                }
+            } catch(e) {
+                showToast(e.message, true);
+                setButtonLoading('btn-submit-route', false, '<i class="ph ph-check-circle text-xl"></i><span>บันทึกข้อมูลวันนี้</span>');
+            }
+        }
+
+        function resetForm() {
+            setButtonLoading('btn-submit-route', false, '<i class="ph ph-check-circle text-xl"></i><span>บันทึกข้อมูลวันนี้</span>');
+            document.getElementById('input-note').value = '';
+            document.getElementById('total-dist-display').innerText = '0.0';
+            compressedImageBase64 = null;
+            
+            const label = document.getElementById('photo-label');
+            label.innerHTML = `<i class="ph ph-camera mr-2 text-lg"></i> ถ่ายภาพ หรือ เลือกรูป`;
+            label.className = "flex items-center text-slate-400 text-sm pointer-events-none";
+            document.getElementById('input-photo').value = '';
+
+            editingDate = null;
+            setTimeout(() => switchTab('dashboard', 'ภาพรวมรอบบิลนี้'), 1000);
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            const isDark = document.documentElement.classList.contains('dark');
+            const textColor = isDark ? '#94a3b8' : '#64748b';
+            const gridColor = isDark ? '#334155' : '#f1f5f9';
+            
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['26', '27', '28', '29', '30', '1', '2'],
+                    datasets: [{
+                        label: 'ระยะทาง (กม.)',
+                        data: [0, 54.7, 45.2, 56.4, 65.7, 72.5, 30.1],
+                        backgroundColor: '#f43f5e',
+                        borderRadius: 6, barThickness: 16,
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { border: {display: false}, grid: { color: gridColor }, ticks: { color: textColor, font: { family: 'Prompt', size: 10 } } },
+                        x: { border: {display: false}, grid: { display: false }, ticks: { color: textColor, font: { family: 'Prompt', size: 10 } } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
