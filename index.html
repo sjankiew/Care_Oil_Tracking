@@ -255,16 +255,34 @@
 
                     <!-- ADMIN SECTION: Manage Cases -->
                     <div id="admin-case-section" class="hidden bg-care-50 dark:bg-slate-800 border border-care-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-4 mt-6">
-                        <h3 class="font-bold text-sm text-care-600 dark:text-care-400 flex items-center"><i class="ph-fill ph-book-bookmark mr-2 text-lg"></i> เพิ่มสมุดเคส (Admin)</h3>
+                        <div class="flex justify-between items-center">
+                            <h3 class="font-bold text-sm text-care-600 dark:text-care-400 flex items-center"><i class="ph-fill ph-book-bookmark mr-2 text-lg"></i> จัดการสมุดเคส (Admin)</h3>
+                            <button id="btn-cancel-edit-case" onclick="cancelEditCase()" class="hidden text-[10px] text-slate-500 bg-slate-200 dark:bg-slate-700 px-2 py-1 rounded">ยกเลิกแก้ไข</button>
+                        </div>
+                        
                         <div class="space-y-3">
-                            <p class="text-[10px] text-slate-500 mb-1">* หากกรอกรหัสเคสที่มีอยู่ จะเป็นการอัปเดตข้อมูลพิกัด</p>
-                            <input type="text" id="admin-case-id" placeholder="รหัสเคส (เช่น C05)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
-                            <input type="text" id="admin-case-name" placeholder="ชื่อสถานที่ (เช่น ป้าสมหมาย บางแค)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
-                            <div class="grid grid-cols-2 gap-2">
-                                <input type="number" step="any" id="admin-case-lat" placeholder="Lat (13.xxx)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
-                                <input type="number" step="any" id="admin-case-lng" placeholder="Lng (100.xxx)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <input type="text" id="admin-case-name" placeholder="ชื่อสถานที่ (เช่น ป้าสมหมาย บางแค)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500 font-medium">
+                            
+                            <div class="grid grid-cols-2 gap-2 relative">
+                                <input type="number" step="any" id="admin-case-lat" placeholder="Latitude" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500 text-slate-500">
+                                <input type="number" step="any" id="admin-case-lng" placeholder="Longitude" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500 text-slate-500">
                             </div>
-                            <button id="btn-save-case" class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md transition-all" onclick="saveAdminCase()">เพิ่มเคสลงสมุด</button>
+
+                            <!-- ปุ่มดึงพิกัด GPS อัตโนมัติ -->
+                            <button id="btn-get-location" onclick="getCurrentLocation()" class="w-full bg-blue-50 dark:bg-blue-500/10 text-blue-500 dark:text-blue-400 border border-blue-100 dark:border-blue-800 py-2.5 rounded-lg text-sm font-medium active:scale-95 transition-all flex items-center justify-center space-x-2">
+                                <i class="ph-fill ph-crosshair text-lg"></i>
+                                <span>ดึงพิกัดจาก GPS ปัจจุบัน</span>
+                            </button>
+
+                            <button id="btn-save-case" class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md transition-all" onclick="saveAdminCase()">เพิ่มเคสใหม่ลงสมุด</button>
+                        </div>
+
+                        <!-- Gallery แสดงรายการเคสทั้งหมดที่มีในระบบ -->
+                        <div class="pt-4 border-t border-slate-200 dark:border-slate-700 mt-4">
+                            <h4 class="text-xs font-semibold text-slate-500 mb-3">รายการเคสในระบบ</h4>
+                            <div id="admin-case-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+                                <!-- Populated by JS -->
+                            </div>
                         </div>
                     </div>
 
@@ -312,7 +330,7 @@
     <script>
         // --- Configuration ---
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzYsvWdH1hHeTubx9i5pI_5xbCmOBMDlggRvfv_Ld1PTyeXQJxKQxje-51RsV6m9fky1w/exec";
-        const USE_MOCK = false; // ผูกกับ API เรียบร้อยแล้ว
+        const USE_MOCK = false; 
 
         // Global State
         let currentUser = null;
@@ -322,6 +340,7 @@
         const MAX_CASES = 4;
         let compressedImageBase64 = null;
         let editingDate = null; 
+        let adminEditingCaseId = null; // ตัวแปรเก็บ ID เคสที่กำลังแก้ไข
         
         let appHistory = []; 
 
@@ -512,7 +531,6 @@
             try {
                 if (USE_MOCK) {
                     await new Promise(r => setTimeout(r, 800));
-                    // ไม่ใช้ Mock แล้วข้ามไป
                 } else {
                     const url = `${GAS_API_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`;
                     const res = await fetch(url);
@@ -552,13 +570,14 @@
             document.getElementById('setting-depreciation').innerText = parseFloat(currentUser.depreciation_rate).toFixed(2);
             document.getElementById('input-gas-price').value = currentUser.gas_price || '';
 
-            // Show/Hide Admin Section & Admin Case Section
+            // Show/Hide Admin Section
             const adminSection = document.getElementById('admin-section');
             const adminCaseSection = document.getElementById('admin-case-section');
             
             if(currentUser.role === 'admin') {
                 adminSection.classList.remove('hidden');
                 adminCaseSection.classList.remove('hidden');
+                fetchCases(); // Admin ควรมองเห็นเคสเพื่อจัดการได้ทันที
             } else {
                 adminSection.classList.add('hidden');
                 adminCaseSection.classList.add('hidden');
@@ -666,21 +685,102 @@
             }
         }
 
+        // --- Admin Case Management Logic ---
+
+        function renderAdminCaseList() {
+            const container = document.getElementById('admin-case-list');
+            if (caseList.length === 0) {
+                container.innerHTML = '<p class="text-xs text-slate-400 text-center py-4 bg-white dark:bg-slate-700 rounded-lg">ยังไม่มีข้อมูลเคสในระบบ</p>';
+                return;
+            }
+            
+            // เรียงลำดับตัวอักษรของชื่อเคส
+            const sortedCases = [...caseList].sort((a, b) => a.name.localeCompare(b.name));
+            
+            let html = '';
+            sortedCases.forEach(c => {
+                html += `
+                <div class="bg-white dark:bg-slate-700 p-3 rounded-lg flex justify-between items-center border border-slate-100 dark:border-slate-600">
+                    <div class="flex-1 overflow-hidden pr-2">
+                        <p class="text-sm font-bold text-slate-800 dark:text-white truncate">${c.name}</p>
+                        <p class="text-[10px] text-slate-500 font-mono mt-0.5"><i class="ph-fill ph-map-pin text-care-400"></i> ${c.lat}, ${c.lng}</p>
+                    </div>
+                    <button onclick="editAdminCase('${c.id}')" class="bg-blue-50 text-blue-500 hover:bg-blue-100 dark:bg-slate-600 dark:text-blue-400 dark:hover:bg-slate-500 p-2 rounded-lg active:scale-95 transition-colors shrink-0">
+                        <i class="ph-fill ph-pencil-simple text-base"></i>
+                    </button>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function editAdminCase(id) {
+            const target = caseList.find(c => c.id === id);
+            if (!target) return;
+            
+            adminEditingCaseId = target.id;
+            document.getElementById('admin-case-name').value = target.name;
+            document.getElementById('admin-case-lat').value = target.lat;
+            document.getElementById('admin-case-lng').value = target.lng;
+            
+            document.getElementById('btn-save-case').innerText = 'อัปเดตข้อมูลเคส';
+            document.getElementById('btn-cancel-edit-case').classList.remove('hidden');
+            
+            // เลื่อนจอขึ้นไปที่ฟอร์มแก้ไข
+            document.getElementById('admin-case-section').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function cancelEditCase() {
+            adminEditingCaseId = null;
+            document.getElementById('admin-case-name').value = '';
+            document.getElementById('admin-case-lat').value = '';
+            document.getElementById('admin-case-lng').value = '';
+            
+            document.getElementById('btn-save-case').innerText = 'เพิ่มเคสใหม่ลงสมุด';
+            document.getElementById('btn-cancel-edit-case').classList.add('hidden');
+        }
+
+        function getCurrentLocation() {
+            if (navigator.geolocation) {
+                setButtonLoading('btn-get-location', true, 'กำลังดึงพิกัด GPS...');
+                
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        // ดึงทศนิยม 6 ตำแหน่งให้พอดีกับมาตรฐาน Google Maps
+                        document.getElementById('admin-case-lat').value = position.coords.latitude.toFixed(6);
+                        document.getElementById('admin-case-lng').value = position.coords.longitude.toFixed(6);
+                        
+                        setButtonLoading('btn-get-location', false, '<i class="ph-fill ph-crosshair text-lg"></i><span>ดึงพิกัดจาก GPS ปัจจุบัน</span>');
+                        showToast('ดึงพิกัดปัจจุบันสำเร็จ');
+                    },
+                    (error) => {
+                        setButtonLoading('btn-get-location', false, '<i class="ph-fill ph-crosshair text-lg"></i><span>ดึงพิกัดจาก GPS ปัจจุบัน</span>');
+                        showToast('ไม่สามารถดึงพิกัดได้ (กรุณาอนุญาตสิทธิ์ Location บน Browser)', true);
+                    },
+                    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                showToast('อุปกรณ์ของคุณไม่รองรับระบบ GPS', true);
+            }
+        }
+
         async function saveAdminCase() {
-            const id = document.getElementById('admin-case-id').value;
             const name = document.getElementById('admin-case-name').value;
             const lat = document.getElementById('admin-case-lat').value;
             const lng = document.getElementById('admin-case-lng').value;
 
-            if(!id || !name || !lat || !lng) {
-                return showToast('กรุณากรอกข้อมูลให้ครบถ้วน', true);
+            if(!name || !lat || !lng) {
+                return showToast('กรุณากรอกชื่อและพิกัดให้ครบถ้วน', true);
             }
 
             setButtonLoading('btn-save-case', true, 'กำลังบันทึก...');
 
+            // หาก adminEditingCaseId ว่างแปลว่าสร้างใหม่ ให้ใช้ฟังก์ชันสร้างรหัสคล้าย GUID() ใน Power Apps คือ 'C' + Timestamp
+            const newId = adminEditingCaseId ? adminEditingCaseId : ('C' + Date.now().toString().slice(-8)); 
+
             const payload = {
                 action: 'saveCase',
-                id: id,
+                id: newId,
                 name: name,
                 lat: parseFloat(lat),
                 lng: parseFloat(lng)
@@ -691,20 +791,16 @@
                 const data = await res.json();
                 
                 if(data.status === 'success') {
-                    showToast('เพิ่มเคสลงสมุดสำเร็จ!');
-                    fetchCases(); // ดึงรายชื่อเคสใหม่มาอัปเดต
-                    
-                    document.getElementById('admin-case-id').value = '';
-                    document.getElementById('admin-case-name').value = '';
-                    document.getElementById('admin-case-lat').value = '';
-                    document.getElementById('admin-case-lng').value = '';
+                    showToast(adminEditingCaseId ? 'อัปเดตข้อมูลเคสสำเร็จ!' : 'เพิ่มเคสใหม่ลงสมุดสำเร็จ!');
+                    cancelEditCase(); // เคลียร์ฟอร์ม
+                    await fetchCases(); // ดึงเคสมาอัปเดต Gallery ด้านล่าง
                 } else {
                     throw new Error(data.message || 'เกิดข้อผิดพลาดในการบันทึก');
                 }
             } catch (err) {
                 showToast(err.message, true);
             } finally {
-                setButtonLoading('btn-save-case', false, 'เพิ่มเคสลงสมุด');
+                setButtonLoading('btn-save-case', false, adminEditingCaseId ? 'อัปเดตข้อมูลเคส' : 'เพิ่มเคสใหม่ลงสมุด');
             }
         }
 
@@ -716,6 +812,10 @@
                 const data = await res.json();
                 if(data.status === 'success') {
                     caseList = data.cases;
+                    // ถ้ากำลังดูหน้า Admin อยู่ ให้อัปเดตตาราง Gallery ด้วยเลย
+                    if(document.getElementById('tab-settings').classList.contains('active')) {
+                        renderAdminCaseList();
+                    }
                 }
             } catch (err) {
                 showToast('ไม่สามารถโหลดสมุดเคสได้', true);
