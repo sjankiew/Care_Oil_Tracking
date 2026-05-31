@@ -238,17 +238,18 @@
                     <div id="admin-section" class="hidden bg-care-50 dark:bg-slate-800 border border-care-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-4 mt-6">
                         <h3 class="font-bold text-sm text-care-600 dark:text-care-400 flex items-center"><i class="ph-fill ph-users-three mr-2 text-lg"></i> จัดการผู้ใช้งาน (Admin)</h3>
                         <div class="space-y-3">
-                            <input type="text" placeholder="ชื่อ-นามสกุล" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <p class="text-[10px] text-slate-500 mb-1">* หากกรอก Username ที่มีอยู่ในระบบ จะเป็นการอัปเดตข้อมูล</p>
+                            <input type="text" id="admin-name" placeholder="ชื่อ-นามสกุล" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                             <div class="grid grid-cols-2 gap-2">
-                                <input type="text" placeholder="Username" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
-                                <input type="text" placeholder="Password" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="text" id="admin-username" placeholder="Username" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="text" id="admin-password" placeholder="Password" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                             </div>
-                            <input type="text" placeholder="รุ่นรถ (เช่น Mazda 2)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <input type="text" id="admin-car" placeholder="รุ่นรถ (เช่น Mazda 2)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                             <div class="grid grid-cols-2 gap-2">
-                                <input type="number" placeholder="กม./ลิตร (เช่น 13)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
-                                <input type="number" placeholder="ค่าเสื่อม บ./กม." class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="number" id="admin-consumption" placeholder="กม./ลิตร (เช่น 13)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="number" id="admin-depreciation" placeholder="ค่าเสื่อม บ./กม." class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                             </div>
-                            <button class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md" onclick="showToast('เพิ่มผู้ใช้งานสำเร็จ (ต้องต่อ API Backend)')">เพิ่มผู้ใช้ใหม่</button>
+                            <button id="btn-save-user" class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md transition-all" onclick="saveAdminUser()">บันทึกข้อมูลผู้ใช้</button>
                         </div>
                     </div>
 
@@ -626,6 +627,126 @@
             if(!price) return showToast('กรุณากรอกราคาน้ำมัน', true);
             currentUser.gas_price = parseFloat(price);
             showToast('บันทึกราคาน้ำมันเรียบร้อย');
+        }
+
+        async function saveAdminUser() {
+            const name = document.getElementById('admin-name').value;
+            const username = document.getElementById('admin-username').value;
+            const password = document.getElementById('admin-password').value;
+            const car = document.getElementById('admin-car').value;
+            const cons = document.getElementById('admin-consumption').value;
+            const dep = document.getElementById('admin-depreciation').value;
+
+            if(!name || !username || !password || !car || !cons || !dep) {
+                return showToast('กรุณากรอกข้อมูลให้ครบถ้วน', true);
+            }
+
+            setButtonLoading('btn-save-user', true, 'กำลังบันทึก...');
+
+            const payload = {
+                action: 'saveUser',
+                name: name,
+                username: username,
+                password: password,
+                car_model: car,
+                consumption_rate: parseFloat(cons),
+                depreciation_rate: parseFloat(dep)
+            };
+
+            try {
+                const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                
+                if(data.status === 'success') {
+                    showToast('บันทึกข้อมูลผู้ใช้งานสำเร็จ!');
+                    
+                    // อัปเดตข้อมูลบนหน้าจอทันที หาก Admin กำลังแก้ไขข้อมูลตัวเองอยู่
+                    if (username === currentUser.id) {
+                        currentUser.name = name;
+                        currentUser.car_model = car;
+                        currentUser.consumption_rate = payload.consumption_rate;
+                        currentUser.depreciation_rate = payload.depreciation_rate;
+                        
+                        document.getElementById('display-name').innerText = name;
+                        document.getElementById('profile-name').innerText = name;
+                        document.getElementById('setting-car').innerText = car;
+                        document.getElementById('setting-consumption').innerText = payload.consumption_rate;
+                        document.getElementById('setting-depreciation').innerText = payload.depreciation_rate.toFixed(2);
+                    }
+                    
+                    // ล้างฟอร์ม
+                    document.getElementById('admin-name').value = '';
+                    document.getElementById('admin-username').value = '';
+                    document.getElementById('admin-password').value = '';
+                    document.getElementById('admin-car').value = '';
+                    document.getElementById('admin-consumption').value = '';
+                    document.getElementById('admin-depreciation').value = '';
+                } else {
+                    throw new Error(data.message || 'เกิดข้อผิดพลาดในการบันทึก');
+                }
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                setButtonLoading('btn-save-user', false, 'บันทึกข้อมูลผู้ใช้');
+            }
+        }
+
+        async function saveAdminCase() {
+            const id = document.getElementById('admin-case-id').value;
+            const name = document.getElementById('admin-case-name').value;
+            const lat = document.getElementById('admin-case-lat').value;
+            const lng = document.getElementById('admin-case-lng').value;
+
+            if(!id || !name || !lat || !lng) {
+                return showToast('กรุณากรอกข้อมูลให้ครบถ้วน', true);
+            }
+
+            setButtonLoading('btn-save-case', true, 'กำลังบันทึก...');
+
+            const payload = {
+                action: 'saveCase',
+                id: id,
+                name: name,
+                lat: parseFloat(lat),
+                lng: parseFloat(lng)
+            };
+
+            try {
+                if(USE_MOCK) {
+                    await new Promise(r => setTimeout(r, 800));
+                    
+                    const existingIdx = mockCases.findIndex(c => c.id === id);
+                    if(existingIdx > -1) mockCases[existingIdx] = payload;
+                    else mockCases.push(payload);
+                    
+                    caseList = mockCases;
+                    showToast('เพิ่มเคสลงสมุดสำเร็จ!');
+                    
+                    document.getElementById('admin-case-id').value = '';
+                    document.getElementById('admin-case-name').value = '';
+                    document.getElementById('admin-case-lat').value = '';
+                    document.getElementById('admin-case-lng').value = '';
+                } else {
+                    const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                    const data = await res.json();
+                    
+                    if(data.status === 'success') {
+                        showToast('เพิ่มเคสลงสมุดสำเร็จ!');
+                        fetchCases(); // โหลดสมุดเคสใหม่เพื่ออัปเดต List ໃນ Dropdown ดึงเคสล่าสุดทันที
+                        
+                        document.getElementById('admin-case-id').value = '';
+                        document.getElementById('admin-case-name').value = '';
+                        document.getElementById('admin-case-lat').value = '';
+                        document.getElementById('admin-case-lng').value = '';
+                    } else {
+                        throw new Error(data.message || 'เกิดข้อผิดพลาดในการบันทึก');
+                    }
+                }
+            } catch (err) {
+                showToast(err.message, true);
+            } finally {
+                setButtonLoading('btn-save-case', false, 'เพิ่มเคสลงสมุด');
+            }
         }
 
         // --- Route Add Logic (Dynamic Planner) ---
