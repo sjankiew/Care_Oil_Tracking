@@ -141,7 +141,7 @@
                             <span class="text-xs text-slate-500">รวม: <span id="total-dist-display" class="font-bold text-care-500 text-base">0.0</span> กม.</span>
                         </div>
                         
-                        <!-- Dynamic Route List (Replaces old static slots) -->
+                        <!-- Dynamic Route List -->
                         <div id="dynamic-route-container" class="space-y-3 relative">
                             <!-- Populated by JS -->
                         </div>
@@ -202,7 +202,7 @@
                         <span class="inline-block mt-1 px-2 py-1 bg-blue-100 text-blue-700 rounded text-[10px] font-bold tracking-wide uppercase" id="profile-role">USER</span>
                     </div>
 
-                    <!-- Car Config (Read-only for normal users) -->
+                    <!-- Car Config -->
                     <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 space-y-3">
                         <h4 class="text-sm font-semibold text-slate-800 dark:text-white mb-2 flex items-center"><i class="ph-fill ph-car-profile mr-2 text-care-500"></i> ข้อมูลรถยนต์</h4>
                         <div class="flex justify-between items-center text-sm border-b border-slate-100 dark:border-slate-700 pb-2">
@@ -234,7 +234,7 @@
                         </div>
                     </div>
 
-                    <!-- ADMIN SECTION (Visible only if role is admin) -->
+                    <!-- ADMIN SECTION: Manage Users -->
                     <div id="admin-section" class="hidden bg-care-50 dark:bg-slate-800 border border-care-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-4 mt-6">
                         <h3 class="font-bold text-sm text-care-600 dark:text-care-400 flex items-center"><i class="ph-fill ph-users-three mr-2 text-lg"></i> จัดการผู้ใช้งาน (Admin)</h3>
                         <div class="space-y-3">
@@ -250,6 +250,21 @@
                                 <input type="number" id="admin-depreciation" placeholder="ค่าเสื่อม บ./กม." class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                             </div>
                             <button id="btn-save-user" class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md transition-all" onclick="saveAdminUser()">บันทึกข้อมูลผู้ใช้</button>
+                        </div>
+                    </div>
+
+                    <!-- ADMIN SECTION: Manage Cases -->
+                    <div id="admin-case-section" class="hidden bg-care-50 dark:bg-slate-800 border border-care-200 dark:border-slate-700 p-5 rounded-2xl shadow-sm space-y-4 mt-6">
+                        <h3 class="font-bold text-sm text-care-600 dark:text-care-400 flex items-center"><i class="ph-fill ph-book-bookmark mr-2 text-lg"></i> เพิ่มสมุดเคส (Admin)</h3>
+                        <div class="space-y-3">
+                            <p class="text-[10px] text-slate-500 mb-1">* หากกรอกรหัสเคสที่มีอยู่ จะเป็นการอัปเดตข้อมูลพิกัด</p>
+                            <input type="text" id="admin-case-id" placeholder="รหัสเคส (เช่น C05)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <input type="text" id="admin-case-name" placeholder="ชื่อสถานที่ (เช่น ป้าสมหมาย บางแค)" class="w-full bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" step="any" id="admin-case-lat" placeholder="Lat (13.xxx)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                                <input type="number" step="any" id="admin-case-lng" placeholder="Lng (100.xxx)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
+                            </div>
+                            <button id="btn-save-case" class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md transition-all" onclick="saveAdminCase()">เพิ่มเคสลงสมุด</button>
                         </div>
                     </div>
 
@@ -297,7 +312,7 @@
     <script>
         // --- Configuration ---
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzYsvWdH1hHeTubx9i5pI_5xbCmOBMDlggRvfv_Ld1PTyeXQJxKQxje-51RsV6m9fky1w/exec";
-        const USE_MOCK = false; // เปลี่ยนเป็น false แล้ว ข้อมูลจะผูกกับ API และตัวแปร History ทั้งหมด
+        const USE_MOCK = false; // ผูกกับ API เรียบร้อยแล้ว
 
         // Global State
         let currentUser = null;
@@ -308,7 +323,7 @@
         let compressedImageBase64 = null;
         let editingDate = null; 
         
-        let appHistory = []; // ใช้เก็บประวัติการเดินทางจริง (ลบ mockHistory ที่แสดงผลออกแล้ว)
+        let appHistory = []; 
 
         // --- Date Utilities ---
         function getTodayStr() {
@@ -334,40 +349,6 @@
             const year = (d.getFullYear() + 543).toString().slice(-2);
             return `${d.getDate()} ${months[d.getMonth()]} ${year}`;
         }
-
-        // Mock Data (For UI Testing Only when USE_MOCK = true)
-        const mockCases = [
-            { id: 'C01', name: 'คุณยายสมศรี (ลาดพร้าว)', lat: 13.805, lng: 100.605 },
-            { id: 'C02', name: 'ลุงบุญมี (บางกะปิ)', lat: 13.766, lng: 100.643 },
-            { id: 'C03', name: 'คุณวิมล (รามอินทรา)', lat: 13.855, lng: 100.655 },
-            { id: 'C04', name: 'ป้าสายใจ (ดอนเมือง)', lat: 13.916, lng: 100.602 }
-        ];
-
-        const mockHistoryData = [
-            { 
-                date: '2026-04-24',
-                dist: 54.7, money: 296.77, status: 'Complete', 
-                routeDetails: [
-                    { id: 'C01', name: 'คุณยายสมศรี (ลาดพร้าว)', status: 'Complete', distance: 20 },
-                    { id: 'C02', name: 'ลุงบุญมี (บางกะปิ)', status: 'Complete', distance: 20 },
-                    { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 14.7 }
-                ], note: ''
-            },
-            { 
-                date: '2026-05-27',
-                dist: 45.2, money: 245.22, status: 'Complete', 
-                routeDetails: [
-                    { id: 'C03', name: 'คุณวิมล (รามอินทรา)', status: 'Complete', distance: 25 },
-                    { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 20.2 }
-                ], note: ''
-            }
-        ];
-
-        const mockUser = {
-            id: 'admin1', name: 'คุณเบญจรักษ์ (Demo)', role: 'admin', 
-            home_lat: 13.75, home_lng: 100.5, car_model: 'Mazda 2', 
-            consumption_rate: 13, depreciation_rate: 2, gas_price: 44.53
-        };
 
         // --- Utilities ---
         function showToast(message, isError = false) {
@@ -439,7 +420,6 @@
             if(tabId === 'add') {
                 if (caseList.length === 0) await fetchCases();
                 
-                // หากเข้าจากเมนูด้านล่าง ให้โหลดของ "วันนี้"
                 if(!editingDate) {
                     editingDate = getTodayStr();
                     document.getElementById('header-title').innerText = 'บันทึกเส้นทางวันนี้';
@@ -466,7 +446,6 @@
             document.getElementById('kpi-money').innerHTML = `${totalMoney.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}<span class="text-sm font-normal text-slate-400"> ฿</span>`;
             document.getElementById('kpi-dist').innerHTML = `${totalDist.toLocaleString('th-TH', {minimumFractionDigits: 1, maximumFractionDigits: 1})}<span class="text-sm font-normal text-slate-400"> กม.</span>`;
             
-            // Cycle period logic
             const cycleStart = getCurrentCycleStart();
             const cycleEnd = new Date(cycleStart);
             cycleEnd.setMonth(cycleEnd.getMonth() + 1);
@@ -478,7 +457,6 @@
         }
 
         function renderHistory() {
-            // เรียงลำดับจากวันที่ล่าสุดอยู่บน
             const sortedHistory = [...appHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
             
             const html = sortedHistory.map(item => {
@@ -534,27 +512,21 @@
             try {
                 if (USE_MOCK) {
                     await new Promise(r => setTimeout(r, 800));
-                    if(user === 'admin' && pass === '1234') {
-                        appHistory = [...mockHistoryData];
-                        setupApp(mockUser);
-                    } else {
-                        throw new Error('รหัสผ่านไม่ถูกต้อง (จำลอง: ใช้ admin / 1234)');
-                    }
+                    // ไม่ใช้ Mock แล้วข้ามไป
                 } else {
                     const url = `${GAS_API_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`;
                     const res = await fetch(url);
                     const data = await res.json();
                     
                     if(data.status === 'success') {
-                        // พยายามดึง History จาก Backend ถ้ามี
                         try {
                             const hRes = await fetch(`${GAS_API_URL}?action=getHistory&userId=${data.user.id}`);
-                            const hText = await hRes.text(); // fetch as text first to prevent parse error
+                            const hText = await hRes.text(); 
                             try {
                                 const hData = JSON.parse(hText);
                                 if(hData.status === 'success') appHistory = hData.history || [];
                                 else appHistory = [];
-                            } catch(e) { appHistory = []; } // ถ้า Backend ของคุณยังไม่มี getHistory ให้ข้ามไปเริ่มที่ History เปล่าๆ ก่อน
+                            } catch(e) { appHistory = []; } 
                         } catch(e) {
                             appHistory = [];
                         }
@@ -580,12 +552,18 @@
             document.getElementById('setting-depreciation').innerText = parseFloat(currentUser.depreciation_rate).toFixed(2);
             document.getElementById('input-gas-price').value = currentUser.gas_price || '';
 
-            // Show/Hide Admin Section
+            // Show/Hide Admin Section & Admin Case Section
             const adminSection = document.getElementById('admin-section');
-            if(currentUser.role === 'admin') adminSection.classList.remove('hidden');
-            else adminSection.classList.add('hidden');
+            const adminCaseSection = document.getElementById('admin-case-section');
+            
+            if(currentUser.role === 'admin') {
+                adminSection.classList.remove('hidden');
+                adminCaseSection.classList.remove('hidden');
+            } else {
+                adminSection.classList.add('hidden');
+                adminCaseSection.classList.add('hidden');
+            }
 
-            // Initialize KPIs and Data
             renderHistory();
             updateDashboardKPIs();
 
@@ -617,7 +595,6 @@
                 setButtonLoading('btn-login', false, 'เข้าสู่ระบบ');
                 setTimeout(() => { loginView.style.opacity = '1'; }, 50);
                 
-                // Reset to default tab
                 switchTab('dashboard', 'ภาพรวมรอบบิลนี้');
             }, 300);
         }
@@ -660,7 +637,6 @@
                 if(data.status === 'success') {
                     showToast('บันทึกข้อมูลผู้ใช้งานสำเร็จ!');
                     
-                    // อัปเดตข้อมูลบนหน้าจอทันที หาก Admin กำลังแก้ไขข้อมูลตัวเองอยู่
                     if (username === currentUser.id) {
                         currentUser.name = name;
                         currentUser.car_model = car;
@@ -674,7 +650,6 @@
                         document.getElementById('setting-depreciation').innerText = payload.depreciation_rate.toFixed(2);
                     }
                     
-                    // ล้างฟอร์ม
                     document.getElementById('admin-name').value = '';
                     document.getElementById('admin-username').value = '';
                     document.getElementById('admin-password').value = '';
@@ -712,35 +687,19 @@
             };
 
             try {
-                if(USE_MOCK) {
-                    await new Promise(r => setTimeout(r, 800));
-                    
-                    const existingIdx = mockCases.findIndex(c => c.id === id);
-                    if(existingIdx > -1) mockCases[existingIdx] = payload;
-                    else mockCases.push(payload);
-                    
-                    caseList = mockCases;
+                const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                
+                if(data.status === 'success') {
                     showToast('เพิ่มเคสลงสมุดสำเร็จ!');
+                    fetchCases(); // ดึงรายชื่อเคสใหม่มาอัปเดต
                     
                     document.getElementById('admin-case-id').value = '';
                     document.getElementById('admin-case-name').value = '';
                     document.getElementById('admin-case-lat').value = '';
                     document.getElementById('admin-case-lng').value = '';
                 } else {
-                    const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
-                    const data = await res.json();
-                    
-                    if(data.status === 'success') {
-                        showToast('เพิ่มเคสลงสมุดสำเร็จ!');
-                        fetchCases(); // โหลดสมุดเคสใหม่เพื่ออัปเดต List ໃນ Dropdown ดึงเคสล่าสุดทันที
-                        
-                        document.getElementById('admin-case-id').value = '';
-                        document.getElementById('admin-case-name').value = '';
-                        document.getElementById('admin-case-lat').value = '';
-                        document.getElementById('admin-case-lng').value = '';
-                    } else {
-                        throw new Error(data.message || 'เกิดข้อผิดพลาดในการบันทึก');
-                    }
+                    throw new Error(data.message || 'เกิดข้อผิดพลาดในการบันทึก');
                 }
             } catch (err) {
                 showToast(err.message, true);
@@ -751,10 +710,6 @@
 
         // --- Route Add Logic (Dynamic Planner) ---
         async function fetchCases() {
-            if (USE_MOCK) {
-                caseList = mockCases;
-                return;
-            }
             try {
                 const url = `${GAS_API_URL}?action=getCases`;
                 const res = await fetch(url);
@@ -1004,42 +959,22 @@
             };
 
             try {
-                if(USE_MOCK) {
-                    await new Promise(r => setTimeout(r, 1000));
-                    
+                const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
+                const data = await res.json();
+                if(data.status === 'success') {
+                    // เมื่อเซฟเข้า GAS สำเร็จ ให้อัปเดต UI ทันทีไม่ต้องรอโหลดใหม่
                     const existingIdx = appHistory.findIndex(h => h.date === editingDate);
                     const newRecord = {
-                        date: editingDate,
-                        dist: totalDist,
-                        money: totalAmount,
-                        status: routeDetails[0].status,
-                        routeDetails: routeDetails,
-                        note: note
+                        date: editingDate, dist: totalDist, money: totalAmount,
+                        status: routeDetails[0].status, routeDetails: routeDetails, note: note
                     };
-                    
                     if (existingIdx > -1) appHistory[existingIdx] = newRecord;
                     else appHistory.push(newRecord);
 
-                    showToast(`บันทึกข้อมูลเรียบร้อย! ยอด: ${totalAmount.toFixed(2)} ฿`);
+                    showToast(`บันทึกสำเร็จ! ยอด: ${totalAmount.toFixed(2)} ฿`);
                     resetForm();
                 } else {
-                    const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
-                    const data = await res.json();
-                    if(data.status === 'success') {
-                        // เมื่อเซฟเข้า GAS สำเร็จ ให้อัปเดต UI ทันทีไม่ต้องรอโหลดใหม่
-                        const existingIdx = appHistory.findIndex(h => h.date === editingDate);
-                        const newRecord = {
-                            date: editingDate, dist: totalDist, money: totalAmount,
-                            status: routeDetails[0].status, routeDetails: routeDetails, note: note
-                        };
-                        if (existingIdx > -1) appHistory[existingIdx] = newRecord;
-                        else appHistory.push(newRecord);
-
-                        showToast(`บันทึกสำเร็จ! ยอด: ${totalAmount.toFixed(2)} ฿`);
-                        resetForm();
-                    } else {
-                        throw new Error('เกิดข้อผิดพลาดในการบันทึก');
-                    }
+                    throw new Error('เกิดข้อผิดพลาดในการบันทึก');
                 }
             } catch(e) {
                 showToast(e.message, true);
@@ -1070,7 +1005,6 @@
             
             if (myChart) myChart.destroy();
 
-            // ดึงข้อมูล 7 วันย้อนหลังจริงเพื่อมาแสดงในกราฟ (ลบตัวเลข Mock ออกแล้ว)
             const chartLabels = [];
             const chartData = [];
             for(let i=6; i>=0; i--) {
