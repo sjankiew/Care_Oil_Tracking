@@ -34,6 +34,8 @@
     <style>
         ::-webkit-scrollbar { display: none; }
         body {
+            /* ใช้ 100dvh เพื่อแก้ปัญหาตกขอบบน Android Browser */
+            height: 100dvh;
             -ms-overflow-style: none; scrollbar-width: none;
             -webkit-tap-highlight-color: transparent;
         }
@@ -47,7 +49,7 @@
         }
     </style>
 </head>
-<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-screen w-screen overflow-hidden flex justify-center transition-all-ease">
+<body class="bg-slate-100 dark:bg-slate-950 text-slate-800 dark:text-slate-100 h-[100dvh] w-screen overflow-hidden flex justify-center transition-all-ease">
 
     <!-- App Container -->
     <div class="w-full h-full max-w-md bg-slate-50 dark:bg-slate-900 shadow-xl relative flex flex-col transition-all-ease overflow-hidden">
@@ -64,13 +66,13 @@
                 <div>
                     <div class="relative">
                         <i class="ph ph-user absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
-                        <input type="text" id="username" class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none" placeholder="รหัสพนักงาน" value="admin">
+                        <input type="text" id="username" class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none" placeholder="รหัสพนักงาน" value="">
                     </div>
                 </div>
                 <div>
                     <div class="relative">
                         <i class="ph ph-lock absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
-                        <input type="password" id="password" class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none" placeholder="รหัสผ่าน" value="1234">
+                        <input type="password" id="password" class="w-full bg-slate-100 dark:bg-slate-800 border-none rounded-xl py-3 pl-10 pr-4 focus:ring-2 focus:ring-care-500 dark:text-white outline-none" placeholder="รหัสผ่าน" value="">
                     </div>
                 </div>
                 <button onclick="handleLogin()" id="btn-login" class="w-full bg-care-500 hover:bg-care-600 text-white font-medium rounded-xl py-3 mt-6 shadow-md shadow-care-500/30 transition-all active:scale-95 flex justify-center items-center">
@@ -101,7 +103,7 @@
                     <div class="flex justify-between items-center">
                         <div class="flex items-center space-x-2 text-care-500 bg-care-50 dark:bg-slate-800 px-3 py-1.5 rounded-full text-xs font-semibold">
                             <i class="ph ph-calendar-blank"></i>
-                            <span id="cycle-period">26 เม.ย. - 25 พ.ค. 69</span>
+                            <span id="cycle-period">กำลังโหลดรอบบิล...</span>
                         </div>
                     </div>
                     <!-- KPI Cards -->
@@ -111,16 +113,14 @@
                                 <i class="ph ph-money text-lg"></i>
                             </div>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">ยอดเงินสะสม</p>
-                            <h3 class="text-xl font-bold text-slate-800 dark:text-white">4,250<span class="text-sm font-normal text-slate-400">.00</span></h3>
-                            <p class="text-[10px] text-green-500 mt-2 font-medium flex items-center"><i class="ph ph-trend-up mr-1"></i> +12% เดือนก่อน</p>
+                            <h3 id="kpi-money" class="text-xl font-bold text-slate-800 dark:text-white">0.00<span class="text-sm font-normal text-slate-400"> ฿</span></h3>
                         </div>
                         <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700">
                             <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center mb-3">
                                 <i class="ph ph-map-pin-line text-lg"></i>
                             </div>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mb-1">ระยะทางรวม</p>
-                            <h3 class="text-xl font-bold text-slate-800 dark:text-white">783<span class="text-sm font-normal text-slate-400"> กม.</span></h3>
-                            <p class="text-[10px] text-slate-400 mt-2 font-medium flex items-center"><i class="ph ph-gas-pump mr-1"></i> เรท: 5.42 ฿/กม.</p>
+                            <h3 id="kpi-dist" class="text-xl font-bold text-slate-800 dark:text-white">0.0<span class="text-sm font-normal text-slate-400"> กม.</span></h3>
                         </div>
                     </div>
                     <!-- Chart -->
@@ -207,15 +207,15 @@
                         <h4 class="text-sm font-semibold text-slate-800 dark:text-white mb-2 flex items-center"><i class="ph-fill ph-car-profile mr-2 text-care-500"></i> ข้อมูลรถยนต์</h4>
                         <div class="flex justify-between items-center text-sm border-b border-slate-100 dark:border-slate-700 pb-2">
                             <span class="text-slate-500">รุ่นรถ</span>
-                            <span class="font-medium dark:text-white" id="setting-car">Mazda 2</span>
+                            <span class="font-medium dark:text-white" id="setting-car">-</span>
                         </div>
                         <div class="flex justify-between items-center text-sm border-b border-slate-100 dark:border-slate-700 pb-2">
                             <span class="text-slate-500">อัตราสิ้นเปลือง</span>
-                            <span class="font-medium dark:text-white"><span id="setting-consumption">13</span> กม./ลิตร</span>
+                            <span class="font-medium dark:text-white"><span id="setting-consumption">0</span> กม./ลิตร</span>
                         </div>
                         <div class="flex justify-between items-center text-sm">
                             <span class="text-slate-500">เรทค่าเสื่อม</span>
-                            <span class="font-medium dark:text-white"><span id="setting-depreciation">2.00</span> บาท/กม.</span>
+                            <span class="font-medium dark:text-white"><span id="setting-depreciation">0.00</span> บาท/กม.</span>
                         </div>
                         <p class="text-[10px] text-slate-400 mt-2">* ข้อมูลส่วนนี้แก้ไขโดย Admin เท่านั้น</p>
                     </div>
@@ -248,7 +248,7 @@
                                 <input type="number" placeholder="กม./ลิตร (เช่น 13)" class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                                 <input type="number" placeholder="ค่าเสื่อม บ./กม." class="bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg p-3 text-sm outline-none focus:ring-1 focus:ring-care-500">
                             </div>
-                            <button class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md" onclick="showToast('เพิ่มผู้ใช้งานสำเร็จ (Mock)')">เพิ่มผู้ใช้ใหม่</button>
+                            <button class="w-full bg-care-500 text-white py-3 rounded-lg text-sm font-medium active:scale-95 shadow-md" onclick="showToast('เพิ่มผู้ใช้งานสำเร็จ (ต้องต่อ API Backend)')">เพิ่มผู้ใช้ใหม่</button>
                         </div>
                     </div>
 
@@ -296,7 +296,7 @@
     <script>
         // --- Configuration ---
         const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzYsvWdH1hHeTubx9i5pI_5xbCmOBMDlggRvfv_Ld1PTyeXQJxKQxje-51RsV6m9fky1w/exec";
-        const USE_MOCK = false; 
+        const USE_MOCK = false; // เปลี่ยนเป็น false แล้ว ข้อมูลจะผูกกับ API และตัวแปร History ทั้งหมด
 
         // Global State
         let currentUser = null;
@@ -305,7 +305,9 @@
         let caseSlotCount = 0;
         const MAX_CASES = 4;
         let compressedImageBase64 = null;
-        let editingDate = null; // เก็บวันที่กำลังแก้ไข
+        let editingDate = null; 
+        
+        let appHistory = []; // ใช้เก็บประวัติการเดินทางจริง (ลบ mockHistory ที่แสดงผลออกแล้ว)
 
         // --- Date Utilities ---
         function getTodayStr() {
@@ -332,7 +334,7 @@
             return `${d.getDate()} ${months[d.getMonth()]} ${year}`;
         }
 
-        // Mock Data
+        // Mock Data (For UI Testing Only when USE_MOCK = true)
         const mockCases = [
             { id: 'C01', name: 'คุณยายสมศรี (ลาดพร้าว)', lat: 13.805, lng: 100.605 },
             { id: 'C02', name: 'ลุงบุญมี (บางกะปิ)', lat: 13.766, lng: 100.643 },
@@ -340,10 +342,9 @@
             { id: 'C04', name: 'ป้าสายใจ (ดอนเมือง)', lat: 13.916, lng: 100.602 }
         ];
 
-        // ประวัติที่รวมวันที่ล็อคแล้วและวันที่แก้ไขได้
-        let mockHistory = [
+        const mockHistoryData = [
             { 
-                date: '2026-04-24', // ล็อคแล้ว (รอบบิลก่อน)
+                date: '2026-04-24',
                 dist: 54.7, money: 296.77, status: 'Complete', 
                 routeDetails: [
                     { id: 'C01', name: 'คุณยายสมศรี (ลาดพร้าว)', status: 'Complete', distance: 20 },
@@ -352,25 +353,17 @@
                 ], note: ''
             },
             { 
-                date: '2026-05-27', // รอบบิลปัจจุบัน
+                date: '2026-05-27',
                 dist: 45.2, money: 245.22, status: 'Complete', 
                 routeDetails: [
                     { id: 'C03', name: 'คุณวิมล (รามอินทรา)', status: 'Complete', distance: 25 },
                     { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 20.2 }
                 ], note: ''
-            },
-            { 
-                date: getTodayStr(), // วันนี้
-                dist: 30.0, money: 162.6, status: 'Pending', 
-                routeDetails: [
-                    { id: 'C04', name: 'ป้าสายใจ (ดอนเมือง)', status: 'Pending', distance: 15 },
-                    { id: 'home', name: 'เดินทางกลับบ้าน', status: '', distance: 15 }
-                ], note: 'เตรียมเดินทางบ่ายนี้'
             }
         ];
 
         const mockUser = {
-            id: 'admin1', name: 'คุณเบญจรักษ์', role: 'admin', 
+            id: 'admin1', name: 'คุณเบญจรักษ์ (Demo)', role: 'admin', 
             home_lat: 13.75, home_lng: 100.5, car_model: 'Mazda 2', 
             consumption_rate: 13, depreciation_rate: 2, gas_price: 44.53
         };
@@ -437,35 +430,59 @@
                 }
             });
 
-            if(tabId === 'dashboard' && myChart) initChart();
+            if(tabId === 'dashboard') {
+                updateDashboardKPIs();
+                if(myChart) initChart();
+            }
             
             if(tabId === 'add') {
                 if (caseList.length === 0) await fetchCases();
                 
-                // หากเข้าจากเมนูด้านล่าง (ไม่ได้กดจากหน้าประวัติ) ให้โหลดของ "วันนี้"
+                // หากเข้าจากเมนูด้านล่าง ให้โหลดของ "วันนี้"
                 if(!editingDate) {
                     editingDate = getTodayStr();
                     document.getElementById('header-title').innerText = 'บันทึกเส้นทางวันนี้';
                 }
                 loadRecordToForm(editingDate);
             } else {
-                editingDate = null; // รีเซ็ตเมื่อออกจากหน้าบันทึก
+                editingDate = null; 
             }
             
             if(tabId === 'history') {
-                renderHistory(); // อัปเดตประวัติล่าสุด
+                renderHistory();
             }
         }
 
-        // --- Render Data ---
+        // --- Render Data & KPIs ---
+        function updateDashboardKPIs() {
+            let totalMoney = 0;
+            let totalDist = 0;
+            appHistory.forEach(item => {
+                totalMoney += parseFloat(item.money) || 0;
+                totalDist += parseFloat(item.dist) || 0;
+            });
+
+            document.getElementById('kpi-money').innerHTML = `${totalMoney.toLocaleString('th-TH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}<span class="text-sm font-normal text-slate-400"> ฿</span>`;
+            document.getElementById('kpi-dist').innerHTML = `${totalDist.toLocaleString('th-TH', {minimumFractionDigits: 1, maximumFractionDigits: 1})}<span class="text-sm font-normal text-slate-400"> กม.</span>`;
+            
+            // Cycle period logic
+            const cycleStart = getCurrentCycleStart();
+            const cycleEnd = new Date(cycleStart);
+            cycleEnd.setMonth(cycleEnd.getMonth() + 1);
+            cycleEnd.setDate(25);
+            const months = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+            const startStr = `${cycleStart.getDate()} ${months[cycleStart.getMonth()]}`;
+            const endStr = `${cycleEnd.getDate()} ${months[cycleEnd.getMonth()]} ${(cycleEnd.getFullYear() + 543).toString().slice(-2)}`;
+            document.getElementById('cycle-period').innerText = `${startStr} - ${endStr}`;
+        }
+
         function renderHistory() {
             // เรียงลำดับจากวันที่ล่าสุดอยู่บน
-            const sortedHistory = [...mockHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
+            const sortedHistory = [...appHistory].sort((a,b) => new Date(b.date) - new Date(a.date));
             
             const html = sortedHistory.map(item => {
                 const isItemLocked = isLocked(item.date);
                 const dateDisplay = formatDateDisplay(item.date);
-                // เรียงชื่อสถานที่
                 const routeNames = item.routeDetails.filter(r => r.id !== 'home').map(r => r.name.split(' ')[0]);
                 const routeStr = ['บ้าน', ...routeNames, 'บ้าน'].join(' > ');
 
@@ -493,7 +510,7 @@
                     </div>
                 </div>`;
             }).join('');
-            document.getElementById('history-list').innerHTML = html || '<p class="text-center text-slate-400 text-sm py-4">ไม่มีประวัติการเดินทาง</p>';
+            document.getElementById('history-list').innerHTML = html || '<p class="text-center text-slate-400 text-sm py-4">ยังไม่มีประวัติการเดินทางในระบบ</p>';
         }
 
         function editRecord(dateStr) {
@@ -517,6 +534,7 @@
                 if (USE_MOCK) {
                     await new Promise(r => setTimeout(r, 800));
                     if(user === 'admin' && pass === '1234') {
+                        appHistory = [...mockHistoryData];
                         setupApp(mockUser);
                     } else {
                         throw new Error('รหัสผ่านไม่ถูกต้อง (จำลอง: ใช้ admin / 1234)');
@@ -525,10 +543,23 @@
                     const url = `${GAS_API_URL}?action=login&user=${encodeURIComponent(user)}&pass=${encodeURIComponent(pass)}`;
                     const res = await fetch(url);
                     const data = await res.json();
+                    
                     if(data.status === 'success') {
+                        // พยายามดึง History จาก Backend ถ้ามี
+                        try {
+                            const hRes = await fetch(`${GAS_API_URL}?action=getHistory&userId=${data.user.id}`);
+                            const hText = await hRes.text(); // fetch as text first to prevent parse error
+                            try {
+                                const hData = JSON.parse(hText);
+                                if(hData.status === 'success') appHistory = hData.history || [];
+                                else appHistory = [];
+                            } catch(e) { appHistory = []; } // ถ้า Backend ของคุณยังไม่มี getHistory ให้ข้ามไปเริ่มที่ History เปล่าๆ ก่อน
+                        } catch(e) {
+                            appHistory = [];
+                        }
                         setupApp(data.user);
                     } else {
-                        throw new Error(data.message);
+                        throw new Error(data.message || 'รหัสผ่านไม่ถูกต้อง');
                     }
                 }
             } catch (err) {
@@ -545,19 +576,17 @@
             document.getElementById('profile-role').innerText = currentUser.role.toUpperCase();
             document.getElementById('setting-car').innerText = currentUser.car_model;
             document.getElementById('setting-consumption').innerText = currentUser.consumption_rate;
-            document.getElementById('setting-depreciation').innerText = currentUser.depreciation_rate;
+            document.getElementById('setting-depreciation').innerText = parseFloat(currentUser.depreciation_rate).toFixed(2);
             document.getElementById('input-gas-price').value = currentUser.gas_price || '';
 
             // Show/Hide Admin Section
             const adminSection = document.getElementById('admin-section');
-            if(currentUser.role === 'admin') {
-                adminSection.classList.remove('hidden');
-            } else {
-                adminSection.classList.add('hidden');
-            }
+            if(currentUser.role === 'admin') adminSection.classList.remove('hidden');
+            else adminSection.classList.add('hidden');
 
-            // Load History Data
+            // Initialize KPIs and Data
             renderHistory();
+            updateDashboardKPIs();
 
             const loginView = document.getElementById('login-view');
             const mainView = document.getElementById('main-view');
@@ -576,6 +605,7 @@
 
         function logout() {
             currentUser = null;
+            appHistory = [];
             document.getElementById('main-view').style.opacity = '0';
             setTimeout(() => {
                 document.getElementById('main-view').classList.add('hidden');
@@ -621,17 +651,14 @@
             container.innerHTML = '';
             caseSlotCount = 0;
             
-            const record = mockHistory.find(h => h.date === dateStr);
+            const record = appHistory.find(h => h.date === dateStr);
             
             if (record && record.routeDetails) {
                 const cases = record.routeDetails.filter(r => r.id !== 'home');
                 const homeLeg = record.routeDetails.find(r => r.id === 'home');
                 
-                if (cases.length > 0) {
-                    cases.forEach(c => addCaseSlot(c));
-                } else {
-                    addCaseSlot(); // กรณีไม่มีเคส
-                }
+                if (cases.length > 0) cases.forEach(c => addCaseSlot(c));
+                else addCaseSlot(); 
                 
                 if (homeLeg) {
                     const homeDist = document.getElementById('return-home-dist');
@@ -639,7 +666,6 @@
                 }
                 document.getElementById('input-note').value = record.note || '';
             } else {
-                // ถ้าไม่มีข้อมูลของวันนั้น ให้สร้างฟอร์มเปล่า
                 addCaseSlot(); 
                 document.getElementById('input-note').value = '';
             }
@@ -649,9 +675,7 @@
         }
 
         function addCaseSlot(prefill = null) {
-            if(caseSlotCount >= MAX_CASES) {
-                return showToast('เพิ่มได้สูงสุด 4 เคสต่อวันเท่านั้น', true);
-            }
+            if(caseSlotCount >= MAX_CASES) return showToast('เพิ่มได้สูงสุด 4 เคสต่อวันเท่านั้น', true);
             caseSlotCount++;
             
             const container = document.getElementById('dynamic-route-container');
@@ -723,16 +747,13 @@
                 newSelect.add(opt);
             });
 
-            // ถ้าระบุข้อมูลเดิมมา ให้เติมค่าลงฟอร์ม
             if (prefill) {
                 newSelect.value = prefill.id;
                 newSlot.querySelector('.leg-distance').value = prefill.distance;
                 newSlot.querySelector('.status-select').value = prefill.status;
             }
 
-            if(caseSlotCount === MAX_CASES) {
-                document.getElementById('btn-add-slot').style.display = 'none';
-            }
+            if(caseSlotCount === MAX_CASES) document.getElementById('btn-add-slot').style.display = 'none';
         }
 
         function calculateTotalDist() {
@@ -746,9 +767,8 @@
         }
 
         function openLegMap(targetIndex) {
-            if(!currentUser.home_lat || !currentUser.home_lng) {
-                return showToast('กรุณาตั้งค่าพิกัดบ้านในหน้าตั้งค่าก่อน', true);
-            }
+            if(!currentUser.home_lat || !currentUser.home_lng) return showToast('กรุณาตั้งค่าพิกัดบ้านในหน้าตั้งค่าก่อน', true);
+            
             const homeCoords = `${currentUser.home_lat},${currentUser.home_lng}`;
             let origin = homeCoords;
             let dest = homeCoords;
@@ -805,7 +825,6 @@
                     ctx.drawImage(img, 0, 0, width, height);
 
                     compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.7);
-                    
                     label.innerHTML = `<i class="ph-fill ph-check-circle mr-2 text-lg text-green-500"></i> แนบรูปสำเร็จแล้ว`;
                     label.classList.add('text-green-600');
                     label.classList.remove('text-slate-400');
@@ -839,7 +858,6 @@
             if(!hasCase) return showToast('กรุณาเลือกอย่างน้อย 1 เคส', true);
             setButtonLoading('btn-submit-route', true, '');
 
-            // เพิ่มเส้นทางกลับบ้านเข้าไปใน Data
             const returnDistInput = document.getElementById('return-home-dist');
             const returnDist = returnDistInput ? (parseFloat(returnDistInput.value) || 0) : 0;
             routeDetails.push({
@@ -856,7 +874,7 @@
             const payload = {
                 action: 'saveRoute',
                 userId: currentUser.id,
-                date: editingDate, // ใช้วันที่ที่กำลังแก้ไข
+                date: editingDate,
                 distance: totalDist,
                 amount: totalAmount,
                 routeDetails: JSON.stringify(routeDetails),
@@ -868,22 +886,18 @@
                 if(USE_MOCK) {
                     await new Promise(r => setTimeout(r, 1000));
                     
-                    // อัปเดตข้อมูลใน Mock Array
-                    const existingIdx = mockHistory.findIndex(h => h.date === editingDate);
+                    const existingIdx = appHistory.findIndex(h => h.date === editingDate);
                     const newRecord = {
                         date: editingDate,
                         dist: totalDist,
                         money: totalAmount,
-                        status: routeDetails[0].status, // ยึดตามเคสแรก
+                        status: routeDetails[0].status,
                         routeDetails: routeDetails,
                         note: note
                     };
                     
-                    if (existingIdx > -1) {
-                        mockHistory[existingIdx] = newRecord; // อัปเดตของเดิม
-                    } else {
-                        mockHistory.push(newRecord); // สร้างใหม่
-                    }
+                    if (existingIdx > -1) appHistory[existingIdx] = newRecord;
+                    else appHistory.push(newRecord);
 
                     showToast(`บันทึกข้อมูลเรียบร้อย! ยอด: ${totalAmount.toFixed(2)} ฿`);
                     resetForm();
@@ -891,6 +905,15 @@
                     const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(payload) });
                     const data = await res.json();
                     if(data.status === 'success') {
+                        // เมื่อเซฟเข้า GAS สำเร็จ ให้อัปเดต UI ทันทีไม่ต้องรอโหลดใหม่
+                        const existingIdx = appHistory.findIndex(h => h.date === editingDate);
+                        const newRecord = {
+                            date: editingDate, dist: totalDist, money: totalAmount,
+                            status: routeDetails[0].status, routeDetails: routeDetails, note: note
+                        };
+                        if (existingIdx > -1) appHistory[existingIdx] = newRecord;
+                        else appHistory.push(newRecord);
+
                         showToast(`บันทึกสำเร็จ! ยอด: ${totalAmount.toFixed(2)} ฿`);
                         resetForm();
                     } else {
@@ -926,13 +949,25 @@
             
             if (myChart) myChart.destroy();
 
+            // ดึงข้อมูล 7 วันย้อนหลังจริงเพื่อมาแสดงในกราฟ (ลบตัวเลข Mock ออกแล้ว)
+            const chartLabels = [];
+            const chartData = [];
+            for(let i=6; i>=0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const dStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                chartLabels.push(d.getDate().toString());
+                const record = appHistory.find(h => h.date === dStr);
+                chartData.push(record ? record.dist : 0);
+            }
+
             myChart = new Chart(ctx, {
                 type: 'bar',
                 data: {
-                    labels: ['26', '27', '28', '29', '30', '1', '2'],
+                    labels: chartLabels,
                     datasets: [{
                         label: 'ระยะทาง (กม.)',
-                        data: [0, 54.7, 45.2, 56.4, 65.7, 72.5, 30.1],
+                        data: chartData,
                         backgroundColor: '#f43f5e',
                         borderRadius: 6, barThickness: 16,
                     }]
